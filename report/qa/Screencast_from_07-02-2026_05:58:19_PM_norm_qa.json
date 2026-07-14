@@ -1,0 +1,28 @@
+{
+  "input": {
+    "n_frames": 1141,
+    "L_upper": {
+      "len_cm": 26.0,
+      "len_cv_pct": 0.02,
+      "jitter_p95_deg": 5.65
+    },
+    "R_upper": {
+      "len_cm": 26.6,
+      "len_cv_pct": 0.02,
+      "jitter_p95_deg": 5.95
+    }
+  },
+  "trajectory": {
+    "beats": 39,
+    "tempo_mode": "match",
+    "source_s": 19.0,
+    "duration_s": 22.7,
+    "speed_ratio": 1.2,
+    "rhythm_distortion": 0.127,
+    "peak_joint_vel_rad_s": 7.18,
+    "vel_limit_violations": 2,
+    "min_pair_dist_cm": 1.6,
+    "penetrating_frames": 0,
+    "overtop_frames": 17
+  }
+}

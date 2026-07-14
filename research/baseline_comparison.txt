@@ -1,0 +1,50 @@
+
+=== parapara3 (fast): 50 beats, source 26.5s, required uniform scale 1.59 ===
+method                  feas    T(s)  ratio  IBI-TV%  sync(ms)
+naive-1x                  NO    26.5   1.00     0.00         0
+fixed-3x                 yes    79.5   3.00     0.00         0
+uniform-min              yes    42.3   1.59     0.00         0
+metrical-quant (x2)      yes    53.0   2.00     0.00         0
+TOPP-like                yes    21.7   0.82    13.55       598
+ours-match               yes    31.0   1.17     3.71       308
+ours-rhythm (l=1)        yes    29.3   1.10     4.81       399
+
+=== parapara2 (fast, long): 112 beats, source 72.9s, required uniform scale 1.57 ===
+method                  feas    T(s)  ratio  IBI-TV%  sync(ms)
+naive-1x                  NO    72.9   1.00     0.00         0
+fixed-3x                 yes   218.8   3.00     0.00         0
+uniform-min              yes   114.7   1.57     0.00         0
+metrical-quant (x2)      yes   145.9   2.00     0.00         0
+TOPP-like                yes    48.8   0.67    21.18      3093
+ours-match               yes    86.7   1.19     5.19      1746
+ours-rhythm (l=1)        yes    82.1   1.13     7.72      2584
+
+=== screencast (slow): 39 beats, source 19.0s, required uniform scale 1.82 ===
+method                  feas    T(s)  ratio  IBI-TV%  sync(ms)
+naive-1x                  NO    19.0   1.00     0.00         0
+fixed-3x                 yes    57.0   3.00     0.00         0
+uniform-min              yes    34.6   1.82     0.00         0
+metrical-quant (x2)      yes    38.0   2.00     0.00         0
+TOPP-like                yes    16.8   0.88    14.02       783
+ours-match               yes    22.7   1.20     4.93       445
+ours-rhythm (l=1)        yes    21.7   1.14     5.16       420
+
+--- Pareto verdicts (per video, feasible methods only) ---
+
+[parapara3 (fast)]
+  vs metrical-quant : ours(lambda->0)=uniform-min achieves IBI-TV=0 at T=42.3s < 53.0s  -> STRICTLY DOMINATED
+  vs uniform-min    : endpoint of our frontier (lambda->0); ours-rhythm offers T=29.3s (-31%) at IBI-TV=4.8%
+  vs TOPP-like      : endpoint of our frontier (lambda->inf); TOPP IBI-TV=13.5% vs ours-match 3.7%
+  ours-match        : T=31.0s (x1.17), the fastest never-faster-than-source feasible solution
+
+[parapara2 (fast, long)]
+  vs metrical-quant : ours(lambda->0)=uniform-min achieves IBI-TV=0 at T=114.7s < 145.9s  -> STRICTLY DOMINATED
+  vs uniform-min    : endpoint of our frontier (lambda->0); ours-rhythm offers T=82.1s (-28%) at IBI-TV=7.7%
+  vs TOPP-like      : endpoint of our frontier (lambda->inf); TOPP IBI-TV=21.2% vs ours-match 5.2%
+  ours-match        : T=86.7s (x1.19), the fastest never-faster-than-source feasible solution
+
+[screencast (slow)]
+  vs metrical-quant : ours(lambda->0)=uniform-min achieves IBI-TV=0 at T=34.6s < 38.0s  -> STRICTLY DOMINATED
+  vs uniform-min    : endpoint of our frontier (lambda->0); ours-rhythm offers T=21.7s (-37%) at IBI-TV=5.2%
+  vs TOPP-like      : endpoint of our frontier (lambda->inf); TOPP IBI-TV=14.0% vs ours-match 4.9%
+  ours-match        : T=22.7s (x1.20), the fastest never-faster-than-source feasible solution

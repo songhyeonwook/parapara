@@ -1,0 +1,27 @@
+{
+  "input": {
+    "n_frames": 4377,
+    "L_upper": {
+      "len_cm": 26.3,
+      "len_cv_pct": 0.02,
+      "jitter_p95_deg": 8.27
+    },
+    "R_upper": {
+      "len_cm": 27.0,
+      "len_cv_pct": 0.01,
+      "jitter_p95_deg": 8.15
+    }
+  },
+  "trajectory": {
+    "beats": 112,
+    "rhythm_distortion": 0.213,
+    "duration_s": 186.9,
+    "max_step_deg": 3.44,
+    "min_pair_dist_cm": 0.1,
+    "penetrating_frames": 0,
+    "overtop_frames": 37
+  },
+  "dir_err_mean_deg": 4.3,
+  "dir_err_p95_deg": 26.5,
+  "qa_strip": "/home/shw/pinocchio/report/qa/parapara2_norm_qa.png"
+}

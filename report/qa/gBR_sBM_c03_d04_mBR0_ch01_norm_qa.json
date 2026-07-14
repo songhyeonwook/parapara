@@ -1,0 +1,29 @@
+{
+  "input": {
+    "n_frames": 720,
+    "L_upper": {
+      "len_cm": 26.3,
+      "len_cv_pct": 0.02,
+      "jitter_p95_deg": 6.72
+    },
+    "R_upper": {
+      "len_cm": 27.0,
+      "len_cv_pct": 0.02,
+      "jitter_p95_deg": 6.41
+    }
+  },
+  "trajectory": {
+    "robot": "v1",
+    "beats": 18,
+    "tempo_mode": "match",
+    "source_s": 12.0,
+    "duration_s": 14.9,
+    "speed_ratio": 1.24,
+    "rhythm_distortion": 0.119,
+    "peak_joint_vel_rad_s": 6.49,
+    "vel_limit_violations": 0,
+    "min_pair_dist_cm": 1.6,
+    "penetrating_frames": 0,
+    "overtop_frames": 26
+  }
+}

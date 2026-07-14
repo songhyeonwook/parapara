@@ -1,0 +1,47 @@
+{
+ "front": "c05",
+ "side": "c03",
+ "frames": 720,
+ "front_vs_side": {
+  "LEFT_elbow_deg": {
+   "mean": 16.3,
+   "p90": 34.2
+  },
+  "LEFT_fore_azim": {
+   "mean": 35.9,
+   "p90": 90.3
+  },
+  "LEFT_fore_elev": {
+   "mean": 30.2,
+   "p90": 74.0
+  },
+  "LEFT_upper_azim": {
+   "mean": 49.7,
+   "p90": 135.9
+  },
+  "LEFT_upper_elev": {
+   "mean": 21.7,
+   "p90": 49.0
+  },
+  "RIGHT_elbow_deg": {
+   "mean": 13.1,
+   "p90": 29.6
+  },
+  "RIGHT_fore_azim": {
+   "mean": 30.9,
+   "p90": 85.5
+  },
+  "RIGHT_fore_elev": {
+   "mean": 25.7,
+   "p90": 68.7
+  },
+  "RIGHT_upper_azim": {
+   "mean": 25.5,
+   "p90": 81.3
+  },
+  "RIGHT_upper_elev": {
+   "mean": 21.9,
+   "p90": 53.6
+  }
+ }
+}

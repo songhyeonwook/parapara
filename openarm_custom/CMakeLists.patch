@@ -1,0 +1,18 @@
+diff --git a/CMakeLists.txt b/CMakeLists.txt
+index 2cfc8c6..0884ccd 100644
+--- a/CMakeLists.txt
++++ b/CMakeLists.txt
+@@ -35,4 +35,13 @@ foreach(install_dir assets launch rviz scripts)
+   endif()
+ endforeach()
+ 
++install(PROGRAMS
++  scripts/wave_node.py
++  scripts/gemini_vla_node.py
++  scripts/gemini_motion_node.py
++  scripts/gemini_dance_node.py
++  scripts/play_trajectory_node.py
++  DESTINATION lib/${PROJECT_NAME}
++)
++
+ ament_package()

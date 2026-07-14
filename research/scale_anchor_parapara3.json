@@ -1,0 +1,16 @@
+{
+ "height_cm": 160,
+ "height_range_cm": [
+  155,
+  165
+ ],
+ "arm_span_ratio": 1.0,
+ "scene_anchors": [
+  {
+   "object": "3-seater sofa backrest",
+   "typical_size_m": 0.8,
+   "note": "Height from floor to top of backrest (average for a typical modern sofa)"
+  }
+ ],
+ "reasoning": "The person appears to be a young adult female, likely fully grown. A primary scale anchor is the 3-seater sofa behind her. Assuming a typical height for the top of a modern 3-seater sofa backrest from the floor is approximately 0.8 meters (80 cm). In the images, particularly the second and third, the top of the sofa backrest aligns closely with the person's waist/upper hip area where her plaid shirt is tied. For an average adult, the waist is roughly at 50% of their standing height. If her waist is at 80 cm, then her estimated height would be around 160 cm. This estimation places her within a plausible height range for an average East Asian adult female. The arm span is estimated to be approximately equal to the standing height, which is a common human proportion."
+}
