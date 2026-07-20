@@ -67,6 +67,63 @@ def _ik_arm_positions(model, data, J, cols, q, p_elbow_t, p_wrist_t,
     return q, res
 
 
+def _limit_barrier(qv, lo4, hi4, band=0.15):
+    """Gradient that is zero in the comfortable interior and ramps up only
+    within `band` of a joint limit (pushes back toward the interior)."""
+    d = (qv - lo4) / np.maximum(hi4 - lo4, 1e-6)      # 0..1
+    g = np.zeros_like(qv)
+    lowm = d < band
+    highm = d > (1 - band)
+    g[lowm] = (band - d[lowm]) / band
+    g[highm] = -(d[highm] - (1 - band)) / band
+    return g
+
+
+def _solve_arm_comfort(model, data, J, cols, q, p_wr, p_el_soft, lo, hi,
+                       q_rest, iters=40, lam=0.05, k_shape=0.9,
+                       k_rest=0.02, k_lim=1.2):
+    """Redundancy-resolved arm IK optimized for the OpenArm's own comfort.
+
+    PRIMARY (hard): wrist position — the thing a human actually perceives.
+    A 4-DoF arm tracking a 3-D wrist point has ONE redundant DoF (the elbow
+    swivel); resolve it in the nullspace by (a) softly matching the human
+    elbow direction so the gesture keeps its shape, (b) biasing toward a
+    natural rest posture, (c) pushing away from joint limits. The elbow is
+    therefore never *forced* to the human's exact location (the old cause of
+    the backward-bent / limit-hitting configs) — it flows to where the robot
+    is comfortable while still reaching the hand target.
+    """
+    c4 = cols[:4]
+    lo4 = np.array([lo[c] for c in c4])
+    hi4 = np.array([hi[c] for c in c4])
+    for _ in range(iters):
+        pin.forwardKinematics(model, data, q)
+        pin.computeJointJacobians(model, data, q)
+        pw = np.array(data.oMi[J[5]].translation)
+        pe = np.array(data.oMi[J[3]].translation)
+        Jw = pin.getJointJacobian(model, data, J[5],
+                                  pin.ReferenceFrame.LOCAL_WORLD_ALIGNED)[:3, c4]
+        Je = pin.getJointJacobian(model, data, J[3],
+                                  pin.ReferenceFrame.LOCAL_WORLD_ALIGNED)[:3, c4]
+        JJt = Jw @ Jw.T + (lam ** 2) * np.eye(3)
+        Jpinv = Jw.T @ np.linalg.inv(JJt)
+        dq_task = Jpinv @ (p_wr - pw)                 # primary: reach wrist
+        N = np.eye(4) - Jpinv @ Jw                    # nullspace projector
+        qv = np.array([q[c] for c in c4])
+        # nullspace: match human elbow shape where reachable; a limit barrier
+        # (zero in the interior) takes over only near joint limits, and a
+        # weak rest bias settles otherwise-free configs.
+        g_shape = Je.T @ (p_el_soft - pe)
+        g_rest = q_rest - qv
+        g_lim = _limit_barrier(qv, lo4, hi4)
+        dq = dq_task + N @ (k_shape * g_shape + k_rest * g_rest
+                            + k_lim * g_lim)
+        for i, cc in enumerate(c4):
+            q[cc] = np.clip(q[cc] + dq[i], lo[cc], hi[cc])
+    res = float(np.linalg.norm(p_wr - np.array(data.oMi[J[5]].translation)))
+    return q, res
+
+
 def _solve_arm(model, data, J, cols, q_warm, p_el, p_wr, lo, hi,
                p_el_prev=None, p_wr_prev=None):
     """Warm-start IK. If it gets trapped in a bad local minimum (large
@@ -122,8 +179,14 @@ def retarget_ik_dense(coords_path, robot="v1", stride=2):
     geom = {}
     for side in ("left", "right"):
         J, p2, Lu, Lf = _arm_geom(cfg, model, data, side)
-        geom[side] = dict(J=J, p2=p2, Lu=Lu, Lf=Lf,
-                          cols=cfg.side[side]["cols"])
+        cols = cfg.side[side]["cols"]
+        # natural rest = near the URDF neutral (arms down, slightly forward)
+        # with a mild elbow bend; verified FK puts the wrist ~0.4 m below the
+        # shoulder. The nullspace falls back here so idle / unreachable
+        # moments read as an intentional relaxed pose, not a strained one.
+        q_rest = np.array([0.0, 0.0, 0.0, 0.4])
+        geom[side] = dict(J=J, p2=p2, Lu=Lu, Lf=Lf, cols=cols,
+                          q_rest=q_rest)
 
     j4id = {s: model.getJointId(f"openarm_{s}_joint4")
             for s in ("left", "right")}
@@ -147,10 +210,8 @@ def retarget_ik_dense(coords_path, robot="v1", stride=2):
             f /= np.linalg.norm(f) + 1e-9
             p_el_t = g["p2"] + g["Lu"] * u
             p_wr_t = p_el_t + g["Lf"] * f
-            pep, pwp = (prev_t[side] if prev_t[side] else (None, None))
-            q, _ = _solve_arm(model, data, g["J"], g["cols"], q,
-                              p_el_t, p_wr_t, lo, hi, pep, pwp)
-            prev_t[side] = (p_el_t, p_wr_t)
+            q, _ = _solve_arm_comfort(model, data, g["J"], g["cols"], q,
+                                      p_wr_t, p_el_t, lo, hi, g["q_rest"])
             if have_hands:
                 h, p_n, hl = human_hand_vectors(sc, k, S, "hands")
                 if h is not None and hl > 0.04:
