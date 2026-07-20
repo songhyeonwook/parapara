@@ -31,3 +31,6 @@ kimodo/checkpoints/
 kimodo/text_encoders/
 kimodo/venv/
 kimodo/out/
+
+# local claude settings
+.claude/settings.local.json

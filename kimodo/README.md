@@ -39,8 +39,19 @@ hf download McGill-NLP/LLM2Vec-Meta-Llama-3-8B-Instruct-mntp-supervised --local-
 ./generate_parapara.sh
 ```
 
-## 메모
+## 메모 / 트러블슈팅
 
-- 필요 VRAM ~17GB (텍스트 인코더가 대부분; `TEXT_ENCODER_DEVICE=cpu`로 3GB까지 절감)
+- **transformers 5.1 로딩 리포트의 MISSING/UNEXPECTED는 겁만 주는 표시**(cosmetic).
+  LLM2Vec LoRA 어댑터의 PEFT 접두어(`base_model.model.`)를 새 로더가 이해 못 해
+  키 불일치로 찍지만, `PeftModel.from_pretrained`는 정상 부착됨. 검증:
+  `verify_encoder.py`(가중치 노름) + 프롬프트별 모션 대조 — "arms overhead"(손목 골반
+  위 +1.0) vs "cocktail shaker"(손목 몸통 높이 −0.2)로 몸통 높이만큼 갈림 → 인코더 정상.
+- **CPU OOM 주의 (30GB 호스트)**: 인코더가 GPU로 옮기기 전 8B(bf16 16GB)를 CPU에
+  통째로 스테이징 → 다른 작업과 겹치면 SIGKILL(137). 해결: `patches/llm2vec_wrapper.py`가
+  CUDA 타깃일 때 `device_map={"":device}` + `low_cpu_mem_usage`로 GPU 직접 스트리밍.
+  적용: `cp patches/llm2vec_wrapper.py kimodo/kimodo/model/llm2vec/`
+- 필요 VRAM ~17GB (텍스트 인코더가 대부분; `TEXT_ENCODER_DEVICE=cpu`로 3GB까지 절감하나
+  CPU 로드는 위 OOM 위험 — GPU 스트리밍 권장)
 - Kimodo 출력 fps=30, 우리 리타이밍은 FPS=60 가정 → 어댑터에서 선형 업샘플
+- SOMA 스켈레톤은 30/77관절 두 종 — 어댑터가 자동 감지(77은 실제 손가락 관절 사용)
 - 라이선스: 코드 Apache-2.0, SOMA 체크포인트 NVIDIA Open Model License
