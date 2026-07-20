@@ -1,0 +1,25 @@
+{
+  "input": {
+    "n_frames": 719,
+    "L_upper": {
+      "len_cm": 28.7,
+      "len_cv_pct": 1.54,
+      "jitter_p95_deg": 14.84
+    },
+    "R_upper": {
+      "len_cm": 28.7,
+      "len_cv_pct": 0.67,
+      "jitter_p95_deg": 11.72
+    }
+  },
+  "trajectory": {
+    "frames_with_active_constraints": 0,
+    "max_deviation_rad": 0.0,
+    "min_pair_distance_seen_m": Infinity,
+    "n_keys": 360,
+    "frames": 718,
+    "duration_s": 12.0,
+    "speed_ratio": 1.0,
+    "peak_joint_vel_rad_s": 20.94
+  }
+}

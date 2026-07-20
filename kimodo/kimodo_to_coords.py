@@ -33,20 +33,23 @@ BODY_MAP = {
 
 
 def world_to_cam(P):
-    """Fixed virtual front camera from the average torso orientation."""
+    """Fixed virtual front camera, matching the GVHMR SMPL-X in-camera
+    convention exactly (OpenCV: +x image-right, +y image-down, +z depth
+    away from camera). Verified against known-good GVHMR output: the
+    dancer's LEFT side must map to +x (a normal, non-mirrored front view;
+    person-left appears on image-right)."""
     hips = P[:, J["Hips"]]
     chest = P[:, J["Chest"]]
     ls, rs = P[:, J["LeftArm"]], P[:, J["RightArm"]]
-    up = np.mean(chest - hips, axis=0)
+    up = np.mean(chest - hips, axis=0)               # dancer up (+Y world)
     up /= np.linalg.norm(up) + 1e-9
-    sh = np.mean(rs - ls, axis=0)                    # dancer left -> right
-    fwd = np.cross(sh, up)                           # dancer forward
-    fwd -= up * (fwd @ up)
-    fwd /= np.linalg.norm(fwd) + 1e-9
-    z_cam = -fwd                                     # camera looks at dancer
-    y_cam = -up
-    x_cam = np.cross(y_cam, z_cam)
-    x_cam /= np.linalg.norm(x_cam) + 1e-9
+    left = np.mean(ls - rs, axis=0)                  # dancer's LEFT direction
+    left -= up * (left @ up)                         # orthogonalize to up
+    left /= np.linalg.norm(left) + 1e-9
+    x_cam = left                                     # image-right = person-left
+    y_cam = -up                                      # image-down
+    z_cam = np.cross(x_cam, y_cam)                   # right-handed -> depth
+    z_cam /= np.linalg.norm(z_cam) + 1e-9
     R = np.stack([x_cam, y_cam, z_cam])              # rows
     center = np.mean(0.5 * (ls + rs), axis=0)
     Pc = (P - center) @ R.T
@@ -55,13 +58,23 @@ def world_to_cam(P):
 
 
 def hand_points(P, side):
-    """WRIST + finger MCPs; real joints on SOMA77, synthesized on SOMA30."""
+    """WRIST + finger MCPs; real joints on SOMA77, synthesized on SOMA30.
+
+    SOMA knuckles sit only ~2-3 cm from the hand root, below the retargeter's
+    4 cm hand-length gate (which would freeze the wrist joints). Extend each
+    knuckle radially from the wrist to an anatomical ~9 cm while preserving
+    the palm geometry (so pointing direction and palm normal are unchanged)."""
     w = P[:, J[f"{side}Hand"]]
     if f"{side}HandIndex1" in J:
+        idx = P[:, J[f"{side}HandIndex1"]]
+        mid = P[:, J[f"{side}HandMiddle1"]]
+        pky = P[:, J[f"{side}HandPinky1"]]
+        d = np.linalg.norm(mid - w, axis=1, keepdims=True) + 1e-9
+        k = 0.09 / d                                  # scale mid-knuckle to 9cm
         return {"WRIST": w,
-                "INDEX_MCP": P[:, J[f"{side}HandIndex1"]],
-                "MIDDLE_MCP": P[:, J[f"{side}HandMiddle1"]],
-                "PINKY_MCP": P[:, J[f"{side}HandPinky1"]]}
+                "INDEX_MCP": w + (idx - w) * k,
+                "MIDDLE_MCP": w + (mid - w) * k,
+                "PINKY_MCP": w + (pky - w) * k}
     mid = P[:, J[f"{side}HandMiddleEnd"]]
     th = P[:, J[f"{side}HandThumbEnd"]]
     dm = mid - w

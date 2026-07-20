@@ -34,3 +34,6 @@ kimodo/out/
 
 # local claude settings
 .claude/settings.local.json
+
+# regenerable diagnostics
+kimodo/*.png

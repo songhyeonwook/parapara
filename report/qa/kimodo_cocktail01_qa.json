@@ -13,17 +13,13 @@
     }
   },
   "trajectory": {
-    "robot": "v1",
-    "beats": 18,
-    "tempo_mode": "match",
-    "source_s": 12.0,
-    "duration_s": 14.0,
-    "speed_ratio": 1.17,
-    "rhythm_distortion": 0.195,
-    "peak_joint_vel_rad_s": 5.26,
-    "vel_limit_violations": 0,
-    "min_pair_dist_cm": 2.2,
-    "penetrating_frames": 0,
-    "overtop_frames": 0
+    "frames_with_active_constraints": 0,
+    "max_deviation_rad": 0.0,
+    "min_pair_distance_seen_m": Infinity,
+    "n_keys": 360,
+    "frames": 718,
+    "duration_s": 12.0,
+    "speed_ratio": 1.0,
+    "peak_joint_vel_rad_s": 5.95
   }
 }

@@ -17,12 +17,12 @@
     "beats": 17,
     "tempo_mode": "match",
     "source_s": 11.8,
-    "duration_s": 14.2,
-    "speed_ratio": 1.2,
-    "rhythm_distortion": 0.142,
-    "peak_joint_vel_rad_s": 16.75,
-    "vel_limit_violations": 2,
-    "min_pair_dist_cm": 1.6,
+    "duration_s": 11.8,
+    "speed_ratio": 1.0,
+    "rhythm_distortion": 0.0,
+    "peak_joint_vel_rad_s": 4.17,
+    "vel_limit_violations": 0,
+    "min_pair_dist_cm": 6.2,
     "penetrating_frames": 0,
     "overtop_frames": 0
   }

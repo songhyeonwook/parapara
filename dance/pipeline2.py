@@ -111,7 +111,8 @@ def quality_gate(coords_path):
 
 # ---------------- Stage E: retarget + retime ----------------
 def retarget_retime(coords_path, traj_out, lam, tempo="match", vel_scale=0.7,
-                    effort=False, effort_gain=0.6, space=False, robot="v1"):
+                    effort=False, effort_gain=0.6, space=False, robot="v1",
+                    key_stride=None):
     from retiming import (mine_keyposes, seg_min_scales, solve_retiming,
                           solve_match_tempo, build_trajectory, metrics,
                           measure_time_effort, effort_min_scales,
@@ -122,7 +123,8 @@ def retarget_retime(coords_path, traj_out, lam, tempo="match", vel_scale=0.7,
     from generic_ik import ROBOTS
     urdf = ROBOTS[robot]
     keys, key_q, model = mine_keyposes(coords_path, 1.0, use_2d=False,
-                                       space_vias=space, robot=robot)
+                                       space_vias=space, robot=robot,
+                                       key_stride=key_stride)
     key_q = [np.asarray(q) for q in key_q]
     # per-joint URDF velocity limits (x0.7 safety) enable near-original tempo
     easings = None

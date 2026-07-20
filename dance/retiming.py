@@ -92,12 +92,18 @@ def add_space_viapoints(keys, WL, WR, thresh=1.3, max_depth=2, min_len=8,
 
 
 def mine_keyposes(coords_path, aspect, use_2d=True, space_vias=False,
-                  via_thresh=1.3, robot="v2"):
+                  via_thresh=1.3, robot="v2", key_stride=None):
     """Same mining as choreo_from_video: pose hits + Viterbi arm branches.
 
     use_2d=False for sources with trustworthy metric 3D (e.g. GVHMR).
     space_vias=True additionally inserts via-point keys inside indirect
     path segments (LMA Space effort preservation).
+    key_stride=k bypasses sparse pose-hit mining and uses EVERY k-th frame
+    as a key. For clean generated motion (Kimodo, jitter <2 deg) the
+    beat-based pose-hit detector under-samples the continuous choreography
+    (turns flowing motion into a few held poses); dense keys reproduce the
+    full trajectory faithfully. Viterbi still enforces branch continuity
+    and downstream retiming still enforces per-joint velocity limits.
     """
     coords = read_skeleton_coordinates(coords_path, use_2d=use_2d, aspect=aspect)
     frames = sorted(coords.keys())
@@ -123,7 +129,12 @@ def mine_keyposes(coords_path, aspect, use_2d=True, space_vias=False,
                     coords[f][name] = last
         sc.update(preprocess_coordinates(coords, frames, hm, fc=1.8, max_step=0.25))
 
-    keys, _ = detect_pose_keyframes(sc, n, FPS)
+    if key_stride:
+        keys = list(range(0, n, int(key_stride)))
+        if keys[-1] != n - 1:
+            keys.append(n - 1)
+    else:
+        keys, _ = detect_pose_keyframes(sc, n, FPS)
     if space_vias:
         n_beats = len(keys)
         keys = add_space_viapoints(keys, sc["LEFT_WRIST"], sc["RIGHT_WRIST"],
