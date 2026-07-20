@@ -46,12 +46,15 @@ def main():
         skill = SKILLS[act["skill"]](**params)
     traj = build_trajectory(skill, robot="v1")
 
-    # Loop the gesture with a smooth return to the start pose, so the robot
-    # keeps performing it: a single 2 s gesture would otherwise finish during
-    # RViz's ~6 s startup, leaving only the frozen final pose to look at.
+    # Loop so the robot keeps performing (a single 2 s gesture would finish
+    # during RViz's ~6 s startup, leaving only a frozen pose). Oscillatory
+    # gestures (wave/beckon/clap) already start and end in their active pose,
+    # so they loop seamlessly with the hand held up -- "keep waving". Only
+    # one-shot actions get a glide back to rest before repeating.
     import numpy as np
-    ret = np.linspace(traj[-1], traj[0], 30)          # 0.5 s glide back
-    traj = np.vstack([traj, ret[1:]])
+    if not skill.get("oscillatory"):
+        ret = np.linspace(traj[-1], traj[0], 30)      # 0.5 s glide to rest
+        traj = np.vstack([traj, ret[1:]])
     out = f"{OUT_DIR}/{args.name}_trajectory.json"
     with open(out, "w") as f:
         json.dump({"dance_name": args.name, "keyframes": traj.tolist(),

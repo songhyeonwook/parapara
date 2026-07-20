@@ -56,17 +56,18 @@ def raise_arm(arm="right"):
     return _one_arm(arm, wp, 1.6)
 
 
-def wave(arm="right", cycles=3):
+def wave(arm="right", cycles=4):
+    """Raise the hand and keep waving (seamless loop: hand stays up)."""
     s = SHOULDER[arm]
     up = s + np.array([0.12, 0.0, 0.34])
-    wp = [(0.0, REST_HAND[arm], None), (0.8, up, None)]
-    t = 0.8
+    side = np.array([0, 0.13, 0])
+    wp = [(0.0, up + side, None)]                 # start already up, at a side
+    t = 0.0
     for _ in range(cycles):
-        wp.append((t + 0.3, up + np.array([0, 0.13, 0]), None))
-        wp.append((t + 0.6, up + np.array([0, -0.13, 0]), None))
+        wp.append((t + 0.3, up - side, None))
+        wp.append((t + 0.6, up + side, None))     # ends where it started
         t += 0.6
-    wp.append((t + 0.4, up, None))
-    return _one_arm(arm, wp, t + 0.6)
+    return _one_arm(arm, wp, t, oscillatory=True)
 
 
 def point(arm="right", direction="front"):
@@ -105,31 +106,34 @@ def give(arm="right"):
     return _one_arm(arm, wp, 2.5)
 
 
-def beckon(arm="right", cycles=3):
+def beckon(arm="right", cycles=4):
+    """Hold the hand up and keep making the come-here curl (seamless loop)."""
     s = SHOULDER[arm]
-    up = s + np.array([0.34, 0.0, 0.10])
+    far = s + np.array([0.34, 0.0, 0.10])
     near = s + np.array([0.20, 0.0, 0.14])
-    wp = [(0.0, REST_HAND[arm], None), (0.7, up, None)]
-    t = 0.7
+    wp = [(0.0, far, None)]
+    t = 0.0
     for _ in range(cycles):
         wp.append((t + 0.35, near, None))
-        wp.append((t + 0.7, up, None))
+        wp.append((t + 0.7, far, None))
         t += 0.7
-    return _one_arm(arm, wp, t + 0.3)
+    return _one_arm(arm, wp, t, oscillatory=True)
 
 
-def clap(cycles=3):
+def clap(cycles=4):
+    """Keep clapping at chest height (seamless loop, hands stay up)."""
     cl = np.array([0.32, 0.0, 0.66])
-    left = [(0.0, REST_HAND["left"], GRIP_CLOSED)]
-    right = [(0.0, REST_HAND["right"], GRIP_CLOSED)]
-    t = 0.6
+    left = [(0.0, cl + np.array([0, 0.16, 0]), GRIP_CLOSED)]
+    right = [(0.0, cl + np.array([0, -0.16, 0]), GRIP_CLOSED)]
+    t = 0.0
     for _ in range(cycles):
-        left.append((t, cl + np.array([0, 0.06, 0]), None))
-        right.append((t, cl + np.array([0, -0.06, 0]), None))
-        left.append((t + 0.3, cl + np.array([0, 0.18, 0]), None))
-        right.append((t + 0.3, cl + np.array([0, -0.18, 0]), None))
+        left.append((t + 0.3, cl + np.array([0, 0.05, 0]), None))
+        right.append((t + 0.3, cl + np.array([0, -0.05, 0]), None))
+        left.append((t + 0.6, cl + np.array([0, 0.16, 0]), None))
+        right.append((t + 0.6, cl + np.array([0, -0.16, 0]), None))
         t += 0.6
-    return {"left": left, "right": right, "duration": t + 0.3}
+    return {"left": left, "right": right, "duration": t,
+            "oscillatory": True}
 
 
 def raise_both():
@@ -140,10 +144,10 @@ def raise_both():
     return {"left": l, "right": r, "duration": 1.6}
 
 
-def _one_arm(arm, wp, duration):
+def _one_arm(arm, wp, duration, oscillatory=False):
     other = "left" if arm == "right" else "right"
     return {arm: wp, other: [(0.0, REST_HAND[other], GRIP_CLOSED)],
-            "duration": duration}
+            "duration": duration, "oscillatory": oscillatory}
 
 
 SKILLS = {"home": home, "raise_arm": raise_arm, "wave": wave, "point": point,
@@ -216,8 +220,28 @@ def build_trajectory(skill, robot="v1", vel_scale=1.0):
             "right": [model.joints[model.getJointId(
                 f"openarm_right_finger_joint{k}")].idx_q for k in (1, 2)]}
 
+    def elbow_hint(side, hand):
+        u = hand - geom[side]["p2"]
+        u = u / (np.linalg.norm(u) + 1e-9) + np.array([0, 0, -0.25])
+        return geom[side]["p2"] + geom[side]["Lu"] * (u / np.linalg.norm(u))
+
     T = int(skill["duration"] * FPS) + 1
     q = pin.neutral(model)
+    # Warm up each arm to its FIRST target by a short homotopy from the
+    # neutral hand pose. Oscillatory gestures start already at a high/active
+    # pose; solving that cold from neutral traps the IK in a folded local
+    # minimum (elbow fully bent, arm can't rise), so ramp the target in.
+    pin.forwardKinematics(model, data, q)
+    hand_now = {s: np.array(data.oMi[geom[s]["J"][5]].translation)
+                for s in ("left", "right")}
+    for side in ("left", "right"):
+        g = geom[side]
+        h0 = _clamp_reach(side, _sample(skill[side], 0.0, 1))
+        for a in np.linspace(0.15, 1.0, 7):
+            h = (1 - a) * hand_now[side] + a * h0
+            q, _ = _solve_arm_comfort(model, data, g["J"], g["cols"], q,
+                                      h, elbow_hint(side, h), lo, hi,
+                                      g["q_rest"], iters=40)
     Q = np.zeros((T, model.nq))
     grips = {s: _grip_series(skill[s], T) for s in ("left", "right")}
     for k in range(T):
@@ -225,13 +249,9 @@ def build_trajectory(skill, robot="v1", vel_scale=1.0):
         for side in ("left", "right"):
             g = geom[side]
             hand = _clamp_reach(side, _sample(skill[side], t, 1))
-            # elbow soft-hint: hang below/outward from the shoulder
-            u = np.array([0.15, 0.10 if side == "left" else -0.10, -0.98])
-            u /= np.linalg.norm(u)
-            p_el = g["p2"] + g["Lu"] * u
-            q, _ = _solve_arm_comfort(model, data, g["J"], g["cols"], q,
-                                      hand, p_el, lo, hi, g["q_rest"],
-                                      iters=40)
+            q, _ = _solve_arm_comfort(model, data, g["J"], g["cols"], q, hand,
+                                      elbow_hint(side, hand), lo, hi,
+                                      g["q_rest"], iters=40)
             for c in fcol[side]:
                 q[c] = float(np.clip(grips[side][k], 0.0, GRIP_MAX))
         Q[k] = q
