@@ -1,0 +1,32 @@
+{
+  "input": {
+    "n_frames": 1946,
+    "L_upper": {
+      "len_cm": 26.5,
+      "len_cv_pct": 0.02,
+      "jitter_p95_deg": 10.26
+    },
+    "R_upper": {
+      "len_cm": 27.2,
+      "len_cv_pct": 0.01,
+      "jitter_p95_deg": 9.51
+    }
+  },
+  "trajectory": {
+    "robot": "v1",
+    "beats": 54,
+    "tempo_mode": "match",
+    "source_s": 32.4,
+    "duration_s": 36.9,
+    "speed_ratio": 1.14,
+    "rhythm_distortion": 0.083,
+    "peak_joint_vel_rad_s": 6.19,
+    "vel_limit_violations": 0,
+    "min_pair_dist_cm": 6.2,
+    "penetrating_frames": 0,
+    "overtop_frames": 64
+  },
+  "dir_err_mean_deg": 4.3,
+  "dir_err_p95_deg": 14.0,
+  "qa_strip": "/home/shw/pinocchio/report/qa/yt_oO5i_norm_qa.png"
+}

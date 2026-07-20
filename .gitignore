@@ -24,3 +24,10 @@ __pycache__/
 *.pt
 *.ckpt
 *.npz
+
+# kimodo: upstream clone / weights / venv excluded
+kimodo/kimodo/
+kimodo/checkpoints/
+kimodo/text_encoders/
+kimodo/venv/
+kimodo/out/
