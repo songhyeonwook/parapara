@@ -228,18 +228,42 @@ def build_trajectory(skill, robot="v1", vel_scale=1.0):
             p_el = g["p2"] + g["Lu"] * u
             q, _ = _solve_arm_comfort(model, data, g["J"], g["cols"], q,
                                       hand, p_el, lo, hi, g["q_rest"],
-                                      iters=20)
+                                      iters=40)
             for c in fcol[side]:
                 q[c] = grips[side][k]
         Q[k] = q
-    # velocity feasibility (forward/backward clamp)
+    # Velocity feasibility by GLOBAL TIME-STRETCH, not a per-frame clamp:
+    # clamping flattens the peak of a fast reach into a mid-motion plateau
+    # (the arm looks like it stalls / cuts off). Stretching keeps the whole
+    # motion shape and just plays it a little slower when a joint would
+    # otherwise exceed its limit.
     vlim = np.maximum(np.asarray(model.velocityLimit) * vel_scale, 0.1)
-    ms = vlim / FPS
-    for _ in range(2):
-        for i in range(1, T):
-            Q[i] = Q[i - 1] + np.clip(Q[i] - Q[i - 1], -ms, ms)
-        for i in range(T - 2, -1, -1):
-            Q[i] = Q[i + 1] + np.clip(Q[i] - Q[i + 1], -ms, ms)
+    dqmax = np.abs(np.diff(Q, axis=0)) * FPS if T > 1 else np.zeros((1, model.nq))
+    ratio = float(np.max(dqmax / vlim)) if T > 1 else 1.0
+    ratio = min(ratio, 2.0)          # cap so one fast joint can't balloon it
+    if ratio > 1.0:
+        newT = int(np.ceil((T - 1) * ratio)) + 1
+        told = np.linspace(0, 1, T)
+        tnew = np.linspace(0, 1, newT)
+        Qs = np.empty((newT, model.nq))
+        for j in range(model.nq):
+            Qs[:, j] = np.interp(tnew, told, Q[:, j])
+        Q = Qs
+        T = newT
+        ms = vlim / FPS
+    else:
+        ms = vlim / FPS
+    # Trim trailing frames where the arms have stopped moving, so a gesture
+    # ends crisply on its last motion instead of freezing on the final pose
+    # for the leftover of its nominal duration (reads as "cut off midway").
+    if T > 4:
+        step = np.abs(np.diff(Q, axis=0)).max(1)
+        last = T - 1
+        while last > 1 and step[last - 1] < np.radians(0.3):
+            last -= 1
+        Q = Q[:last + 2]
+        T = len(Q)
+
     # Self-collision QP is expensive (per-frame distance queries); most
     # gestures keep the arms well apart, so cheaply screen the two arms'
     # key points first and only pay for the QP if they ever get close.
