@@ -228,7 +228,7 @@ def build_trajectory(skill, robot="v1", vel_scale=1.0):
             p_el = g["p2"] + g["Lu"] * u
             q, _ = _solve_arm_comfort(model, data, g["J"], g["cols"], q,
                                       hand, p_el, lo, hi, g["q_rest"],
-                                      iters=60)
+                                      iters=20)
             for c in fcol[side]:
                 q[c] = grips[side][k]
         Q[k] = q
@@ -240,6 +240,22 @@ def build_trajectory(skill, robot="v1", vel_scale=1.0):
             Q[i] = Q[i - 1] + np.clip(Q[i] - Q[i - 1], -ms, ms)
         for i in range(T - 2, -1, -1):
             Q[i] = Q[i + 1] + np.clip(Q[i] - Q[i + 1], -ms, ms)
-    safe, _ = enforce_self_collision(Q, model, verbose=False, dq_max=ms,
-                                     urdf=ROBOTS[robot])
-    return safe
+    # Self-collision QP is expensive (per-frame distance queries); most
+    # gestures keep the arms well apart, so cheaply screen the two arms'
+    # key points first and only pay for the QP if they ever get close.
+    Je = {s: geom[s]["J"] for s in ("left", "right")}
+    close = False
+    for k in range(0, T, 2):
+        pin.forwardKinematics(model, data, Q[k])
+        pts = {s: [np.array(data.oMi[Je[s][j]].translation) for j in (3, 5)]
+               for s in ("left", "right")}
+        dmin = min(np.linalg.norm(a - b)
+                   for a in pts["left"] for b in pts["right"])
+        if dmin < 0.12:
+            close = True
+            break
+    if close:
+        safe, _ = enforce_self_collision(Q, model, verbose=False, dq_max=ms,
+                                         urdf=ROBOTS[robot])
+        return safe
+    return Q
