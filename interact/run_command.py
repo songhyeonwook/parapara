@@ -45,11 +45,18 @@ def main():
         print(f"action  : {act['skill']}({params})")
         skill = SKILLS[act["skill"]](**params)
     traj = build_trajectory(skill, robot="v1")
+
+    # Loop the gesture with a smooth return to the start pose, so the robot
+    # keeps performing it: a single 2 s gesture would otherwise finish during
+    # RViz's ~6 s startup, leaving only the frozen final pose to look at.
+    import numpy as np
+    ret = np.linspace(traj[-1], traj[0], 30)          # 0.5 s glide back
+    traj = np.vstack([traj, ret[1:]])
     out = f"{OUT_DIR}/{args.name}_trajectory.json"
     with open(out, "w") as f:
         json.dump({"dance_name": args.name, "keyframes": traj.tolist(),
-                   "transition_time": 1.0 / 60.0, "loop": False}, f)
-    print(f"trajectory: {out}  ({len(traj)} frames)")
+                   "transition_time": 1.0 / 60.0, "loop": True}, f)
+    print(f"trajectory: {out}  ({len(traj)} frames, loops)")
 
     if args.play:
         import subprocess
