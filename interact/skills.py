@@ -25,7 +25,10 @@ FPS = 60.0
 SHOULDER = {"left": np.array([-0.03, 0.15, 0.70]),
             "right": np.array([-0.03, -0.15, 0.70])}
 REACH = 0.45
-GRIP_OPEN, GRIP_CLOSED = 0.6, 0.0
+# finger joints are PRISMATIC with only 0..0.044 m of travel; larger values
+# translate the finger link metres away ("gripper explodes" in RViz).
+GRIP_MAX = 0.044
+GRIP_OPEN, GRIP_CLOSED = 0.04, 0.0
 REST_HAND = {"left": SHOULDER["left"] + np.array([0.16, 0.02, -0.34]),
              "right": SHOULDER["right"] + np.array([0.16, -0.02, -0.34])}
 
@@ -230,7 +233,7 @@ def build_trajectory(skill, robot="v1", vel_scale=1.0):
                                       hand, p_el, lo, hi, g["q_rest"],
                                       iters=40)
             for c in fcol[side]:
-                q[c] = grips[side][k]
+                q[c] = float(np.clip(grips[side][k], 0.0, GRIP_MAX))
         Q[k] = q
     # Velocity feasibility by GLOBAL TIME-STRETCH, not a per-frame clamp:
     # clamping flattens the peak of a fast reach into a mid-motion plateau
@@ -279,7 +282,15 @@ def build_trajectory(skill, robot="v1", vel_scale=1.0):
             close = True
             break
     if close:
+        # The collision QP treats every joint as a decision variable and will
+        # happily move the finger joints to resolve a near-contact, which
+        # blows the gripper apart in RViz. Grippers are commanded (grasp),
+        # not collision-avoidance DoF, so restore their commanded values.
+        grip_cols = fcol["left"] + fcol["right"]
+        grip_cmd = Q[:, grip_cols].copy()
         safe, _ = enforce_self_collision(Q, model, verbose=False, dq_max=ms,
                                          urdf=ROBOTS[robot])
+        safe = np.asarray(safe)
+        safe[:, grip_cols] = grip_cmd[:len(safe)]
         return safe
     return Q
