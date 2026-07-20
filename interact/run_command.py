@@ -1,0 +1,64 @@
+#!/usr/bin/env python3
+"""
+Speak -> the OpenArm does it.
+
+  python run_command.py "wave hello with your right hand"
+  python run_command.py "저기 있는 물건 왼손으로 집어"
+
+text -> Gemini decides skill+params -> comfort-IK trajectory -> JSON
+(-> RViz with --play). Run in the `wbc` env.
+"""
+import argparse
+import json
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(__file__))
+sys.path.insert(0, "/home/shw/pinocchio/dance")
+
+OUT_DIR = "/home/shw/pinocchio/output"
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("command", nargs="+")
+    ap.add_argument("--name", default="cmd")
+    ap.add_argument("--model", default="gemini-2.5-flash")
+    ap.add_argument("--play", action="store_true")
+    args = ap.parse_args()
+    text = " ".join(args.command)
+
+    from command_to_action import interpret
+    from skills import SKILLS, build_trajectory
+
+    act = interpret(text, model_name=args.model)
+    print(f'command : "{text}"')
+    print(f"action  : {act['skill']}({act.get('params', {})})")
+    print(f"robot   : {act.get('say', '')}")
+
+    skill = SKILLS[act["skill"]](**act.get("params", {}))
+    traj = build_trajectory(skill, robot="v1")
+    out = f"{OUT_DIR}/{args.name}_trajectory.json"
+    with open(out, "w") as f:
+        json.dump({"dance_name": args.name, "keyframes": traj.tolist(),
+                   "transition_time": 1.0 / 60.0, "loop": False}, f)
+    print(f"trajectory: {out}  ({len(traj)} frames)")
+
+    if args.play:
+        import subprocess
+        subprocess.run(["pkill", "-9", "-f", "play_trajectory_node"],
+                       stderr=subprocess.DEVNULL)
+        clean = ":".join(p for p in os.environ["PATH"].split(":")
+                         if "miniconda" not in p)
+        env = dict(os.environ, PATH=clean)
+        env.pop("PYTHONPATH", None)
+        env.pop("CONDA_PREFIX", None)
+        cmd = ("source /opt/ros/humble/setup.bash && "
+               "source /home/shw/pinocchio/ros2_ws/install/setup.bash && "
+               "ros2 launch openarm_description play_dance.launch.py "
+               f"arm_type:=v10 trajectory_path:={out}")
+        subprocess.run(["bash", "-c", cmd], env=env)
+
+
+if __name__ == "__main__":
+    main()
