@@ -29,14 +29,21 @@ def main():
     text = " ".join(args.command)
 
     from command_to_action import interpret
-    from skills import SKILLS, build_trajectory
+    from skills import SKILLS, build_trajectory, custom
 
     act = interpret(text, model_name=args.model)
+    params = act.get("params", {})
     print(f'command : "{text}"')
-    print(f"action  : {act['skill']}({act.get('params', {})})")
     print(f"robot   : {act.get('say', '')}")
 
-    skill = SKILLS[act["skill"]](**act.get("params", {}))
+    if act.get("skill") == "custom" or "waypoints" in params:
+        wp = params.get("waypoints", act.get("waypoints"))
+        n = {s: len(wp.get(s, [])) for s in ("left", "right")}
+        print(f"action  : custom motion (waypoints L{n['left']}/R{n['right']})")
+        skill = custom(wp)
+    else:
+        print(f"action  : {act['skill']}({params})")
+        skill = SKILLS[act["skill"]](**params)
     traj = build_trajectory(skill, robot="v1")
     out = f"{OUT_DIR}/{args.name}_trajectory.json"
     with open(out, "w") as f:

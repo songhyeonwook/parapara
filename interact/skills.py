@@ -148,6 +148,20 @@ SKILLS = {"home": home, "raise_arm": raise_arm, "wave": wave, "point": point,
           "clap": clap, "raise_both": raise_both}
 
 
+def custom(waypoints):
+    """LLM-authored open-ended motion: waypoints[side] = [[t,x,y,z,grip],...].
+    Lets the user request ANY hand motion, not just the fixed skills."""
+    out = {"duration": float(waypoints.get(
+        "duration",
+        max(w[0] for s in ("left", "right") for w in waypoints.get(s, [[0]]))))}
+    for side in ("left", "right"):
+        wl = waypoints.get(side) or [[0.0, *REST_HAND[side], GRIP_CLOSED]]
+        out[side] = [(float(w[0]), np.array(w[1:4], float),
+                      (None if len(w) < 5 or w[4] is None else float(w[4])))
+                     for w in wl]
+    return out
+
+
 # ---------------- task-space -> joint trajectory ----------------
 def _sample(wps, t, dim):
     """Piecewise-linear interpolation of a waypoint channel at time t."""

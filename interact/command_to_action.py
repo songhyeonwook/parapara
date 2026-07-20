@@ -34,9 +34,23 @@ Skills:
 - pick {arm, target:[x,y,z]}           grasp an object at a point and lift
 - give {arm}                           extend a hand forward and release
 
+If NONE of the fixed skills captures the motion the person wants, author it
+yourself as "custom": design the hand path directly.
+- custom {waypoints: {"left":[[t,x,y,z,grip], ...],
+                      "right":[[t,x,y,z,grip], ...], "duration": T}}
+  Each waypoint is a time t (seconds, increasing from 0), a hand target
+  [x,y,z] in the base frame, and grip (0 closed .. 0.6 open, or null=hold).
+  Keep each hand within 0.45 m of its shoulder. The arm not moving should
+  have a single waypoint at its rest hand pose:
+  left rest ~ [0.13,0.17,0.36], right rest ~ [0.13,-0.17,0.36].
+  Use enough waypoints (4-12 per moving arm) to trace the intended shape
+  (circle, figure-8, zigzag, slow reach, etc.). Set duration to the last t.
+
 Pick the arm that best fits the command (default "right"). For pick/reach,
 put target within reach of the chosen shoulder; a thing "in front on the
-table" is about [0.38, +-0.05, 0.42]. Keep "say" short and friendly.
+table" is about [0.38, +-0.05, 0.42]. Prefer a fixed skill when one fits;
+use "custom" for anything else the person specifically describes. Keep
+"say" short and friendly.
 """
 
 
@@ -91,6 +105,8 @@ def interpret(text, model_name="gemini-2.5-flash"):
         raw = resp.text.strip()
         raw = re.sub(r"^```json|```$", "", raw).strip()
         act = json.loads(raw)
+        if act.get("skill") == "custom" or "waypoints" in act.get("params", {}):
+            return act
         if act.get("skill") not in SKILLS:
             print(f"[interpret] unknown skill {act.get('skill')} -> fallback")
             return _keyword_fallback(text)
