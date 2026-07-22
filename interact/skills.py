@@ -203,7 +203,7 @@ def _grip_series(wps, T):
     return g
 
 
-def build_trajectory(skill, robot="v1", vel_scale=1.0):
+def build_trajectory(skill, robot="v1", vel_scale=1.0, check_collision=True):
     from collision_qp import enforce_self_collision
     cfg = RobotConfig.get(robot)
     model = cfg.model
@@ -287,9 +287,15 @@ def build_trajectory(skill, robot="v1", vel_scale=1.0):
         Q = Q[:last + 2]
         T = len(Q)
 
-    # Self-collision QP is expensive (per-frame distance queries); most
-    # gestures keep the arms well apart, so cheaply screen the two arms'
-    # key points first and only pay for the QP if they ever get close.
+    # Self-collision QP is expensive (per-frame distance queries, ~46ms/frame
+    # -> seconds for a two-arm gesture like clap). The authored library skills
+    # are hand-tuned to keep the arms apart, so callers can skip the QP for
+    # them (check_collision=False) and only pay for it on unvetted, LLM-authored
+    # `custom` motions. Most gestures keep the arms well apart anyway, so even
+    # when enabled we cheaply screen the arms' key points and only run the QP
+    # if they ever get close.
+    if not check_collision:
+        return Q
     Je = {s: geom[s]["J"] for s in ("left", "right")}
     close = False
     for k in range(0, T, 2):
