@@ -49,7 +49,7 @@ cp -r openarm_custom/sensor  openarm_description/assets/sensor/realsense  # 파�
 **정적 URDF (파이프라인/렌더용 `example/v1.urdf`)**: 같은 링크/조인트를
 `</robot>` 직전에 직접 추가(카메라는 fixed 조인트라 nq 18 유지, IK/충돌 무영향).
 
-**마운트 위치 조정**: 공식값 `xyz=0.12 0 0.82, rpy=0 0 0` (zed_front_mount_point, v2.0 CAD 참조; 머리 높이 정면)
+**마운트 위치 조정**: `xyz=0.10 0 0.62, rpy=0 0 0` — "Optional Depth Camera" 위치(공식 제품 사진): 기둥 앞면, 어깨 바로 아래, 정면
 (몸통 base 기준, x=앞, z=위, 어깨 z=0.698보다 위). 다른 실측/CAD 값이면
 `camera_xyz`/`camera_rpy` (또는 v1.urdf의 `camera_mount_joint`) 만 바꾸면 됨.
 프레임: `camera_link`(본체), `camera_depth_optical_frame`/`camera_color_optical_frame`
