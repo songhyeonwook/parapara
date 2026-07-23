@@ -37,8 +37,8 @@ cp -r openarm_custom/sensor  openarm_description/assets/sensor/realsense  # 파�
 `openarm_v1.0/urdf/openarm_v10.urdf.xacro`의 `</robot>` 직전에 추가:
 ```xml
 <xacro:arg name="add_camera" default="true" />
-<xacro:arg name="camera_xyz" default="0.10 0.0 0.66" />
-<xacro:arg name="camera_rpy" default="0 0.30 0" />
+<xacro:arg name="camera_xyz" default="0.12 0.0 0.82" />
+<xacro:arg name="camera_rpy" default="0 0 0" />
 <xacro:if value="$(arg add_camera)">
   <xacro:include filename="$(find openarm_description)/assets/sensor/realsense/realsense_d435.xacro"/>
   <xacro:realsense_d435 prefix="camera_" parent="openarm_body_link0">
@@ -49,8 +49,8 @@ cp -r openarm_custom/sensor  openarm_description/assets/sensor/realsense  # 파�
 **정적 URDF (파이프라인/렌더용 `example/v1.urdf`)**: 같은 링크/조인트를
 `</robot>` 직전에 직접 추가(카메라는 fixed 조인트라 nq 18 유지, IK/충돌 무영향).
 
-**마운트 위치 조정**: 현재 상부 앞면 추정치 `xyz=0.10 0 0.66, rpy=0 0.30 0`
-(몸통 base 기준, x=앞, z=위, pitch 0.30rad≈17° 하향). 실측/CAD 값으로
+**마운트 위치 조정**: 공식값 `xyz=0.12 0 0.82, rpy=0 0 0` (zed_front_mount_point, v2.0 CAD 참조; 머리 높이 정면)
+(몸통 base 기준, x=앞, z=위, 어깨 z=0.698보다 위). 다른 실측/CAD 값이면
 `camera_xyz`/`camera_rpy` (또는 v1.urdf의 `camera_mount_joint`) 만 바꾸면 됨.
 프레임: `camera_link`(본체), `camera_depth_optical_frame`/`camera_color_optical_frame`
 (인식 파이프라인이 쓸 광학 좌표계).
