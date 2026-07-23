@@ -25,11 +25,13 @@ realsense2_description), so it works with the plain OpenArm v1 model.
     </joint>
     <link name="${prefix}link">
       <visual>
-        <origin xyz="0 0 0" rpy="0 0 0"/>
-        <geometry><box size="0.025 0.090 0.025"/></geometry>
-        <material name="${prefix}body_color">
-          <color rgba="0.12 0.12 0.13 1"/>
-        </material>
+        <!-- real D435 mesh (realsense2_description). mesh origin sits at the
+             front plate between the IR axes; this offset+rpy centres it on
+             camera_link (box-center) with +x = viewing direction. -->
+        <origin xyz="0.0043 0 0" rpy="1.5708 0 1.5708"/>
+        <geometry>
+          <mesh filename="package://openarm_description/assets/sensor/realsense/meshes/d435.dae"/>
+        </geometry>
       </visual>
     </link>
 

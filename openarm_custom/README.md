@@ -30,10 +30,16 @@ cd openarm_description && git apply ../openarm_custom/CMakeLists.patch
 불필요, `realsense2_description` 없이 동작). 광학 프레임(depth/color + optical)은
 REP-103 규약.
 
-**적용 (RViz용 xacro):**
+**적용 (RViz용 xacro + 실제 D435 메시):**
 ```bash
-cp -r openarm_custom/sensor  openarm_description/assets/sensor/realsense  # 파일명 realsense_d435.xacro
+mkdir -p openarm_description/assets/sensor/realsense/meshes
+cp openarm_custom/sensor/realsense_d435.xacro openarm_description/assets/sensor/realsense/
+# 실제 RealSense D435 메시 (realsense2_description, Apache-2.0; ~16MB):
+curl -sL -o openarm_description/assets/sensor/realsense/meshes/d435.dae \
+  https://raw.githubusercontent.com/IntelRealSense/realsense-ros/ros2-development/realsense2_description/meshes/d435.dae
 ```
+> 박스가 아니라 실제 D435 메시로 렌더됩니다. 메시(~16MB)는 저장소에 넣지
+> 않고 위 curl로 받습니다.
 `openarm_v1.0/urdf/openarm_v10.urdf.xacro`의 `</robot>` 직전에 추가:
 ```xml
 <xacro:arg name="add_camera" default="true" />
