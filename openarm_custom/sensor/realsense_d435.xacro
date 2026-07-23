@@ -1,0 +1,65 @@
+<?xml version="1.0"?>
+<!--
+Self-contained Intel RealSense D435 / D435i description (frame + visual only,
+no Gazebo/sensor plugin). Adds the camera body link, its tripod mount frame,
+and the REP-103 depth/color optical frames so simulation TF matches the real
+chest-mounted camera. No external package dependency (unlike
+realsense2_description), so it works with the plain OpenArm v1 model.
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+  <xacro:macro name="realsense_d435" params="prefix parent *origin">
+
+    <!-- bracket / tripod-screw frame: where the camera bolts to the robot -->
+    <joint name="${prefix}mount_joint" type="fixed">
+      <xacro:insert_block name="origin"/>
+      <parent link="${parent}"/>
+      <child link="${prefix}bottom_screw_frame"/>
+    </joint>
+    <link name="${prefix}bottom_screw_frame"/>
+
+    <!-- camera body: 90 (w) x 25 (h) x 25 (d) mm; +x = viewing direction -->
+    <joint name="${prefix}link_joint" type="fixed">
+      <origin xyz="0 0 0.0125" rpy="0 0 0"/>
+      <parent link="${prefix}bottom_screw_frame"/>
+      <child link="${prefix}link"/>
+    </joint>
+    <link name="${prefix}link">
+      <visual>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
+        <geometry><box size="0.025 0.090 0.025"/></geometry>
+        <material name="${prefix}body_color">
+          <color rgba="0.12 0.12 0.13 1"/>
+        </material>
+      </visual>
+    </link>
+
+    <!-- depth stream: frame (REP-103, x-fwd) + optical (z-fwd) -->
+    <joint name="${prefix}depth_joint" type="fixed">
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <parent link="${prefix}link"/>
+      <child link="${prefix}depth_frame"/>
+    </joint>
+    <link name="${prefix}depth_frame"/>
+    <joint name="${prefix}depth_optical_joint" type="fixed">
+      <origin xyz="0 0 0" rpy="-1.5708 0 -1.5708"/>
+      <parent link="${prefix}depth_frame"/>
+      <child link="${prefix}depth_optical_frame"/>
+    </joint>
+    <link name="${prefix}depth_optical_frame"/>
+
+    <!-- color stream: 15 mm +y from depth on the D435 -->
+    <joint name="${prefix}color_joint" type="fixed">
+      <origin xyz="0 0.015 0" rpy="0 0 0"/>
+      <parent link="${prefix}link"/>
+      <child link="${prefix}color_frame"/>
+    </joint>
+    <link name="${prefix}color_frame"/>
+    <joint name="${prefix}color_optical_joint" type="fixed">
+      <origin xyz="0 0 0" rpy="-1.5708 0 -1.5708"/>
+      <parent link="${prefix}color_frame"/>
+      <child link="${prefix}color_optical_frame"/>
+    </joint>
+    <link name="${prefix}color_optical_frame"/>
+
+  </xacro:macro>
+</robot>

@@ -22,3 +22,35 @@ cd openarm_description && git apply ../openarm_custom/CMakeLists.patch
 - `launch/wave_demo.launch.py`, `scripts/wave_node.py` — 동작 확인용 데모
 - `rviz/bimanual.rviz` — 양팔 표시 설정
 - `CMakeLists.patch` — scripts 설치 규칙 추가분
+- `sensor/realsense_d435.xacro` — 가슴 장착 RealSense D435 (프레임+비주얼)
+
+## 가슴 RealSense D435 카메라 (실기 반영)
+
+실기 v1 가슴에 단 RealSense D435를 시뮬에 반영. 자립형 매크로(외부 패키지
+불필요, `realsense2_description` 없이 동작). 광학 프레임(depth/color + optical)은
+REP-103 규약.
+
+**적용 (RViz용 xacro):**
+```bash
+cp -r openarm_custom/sensor  openarm_description/assets/sensor/realsense  # 파일명 realsense_d435.xacro
+```
+`openarm_v1.0/urdf/openarm_v10.urdf.xacro`의 `</robot>` 직전에 추가:
+```xml
+<xacro:arg name="add_camera" default="true" />
+<xacro:arg name="camera_xyz" default="0.10 0.0 0.66" />
+<xacro:arg name="camera_rpy" default="0 0.30 0" />
+<xacro:if value="$(arg add_camera)">
+  <xacro:include filename="$(find openarm_description)/assets/sensor/realsense/realsense_d435.xacro"/>
+  <xacro:realsense_d435 prefix="camera_" parent="openarm_body_link0">
+    <origin xyz="$(arg camera_xyz)" rpy="$(arg camera_rpy)"/>
+  </xacro:realsense_d435>
+</xacro:if>
+```
+**정적 URDF (파이프라인/렌더용 `example/v1.urdf`)**: 같은 링크/조인트를
+`</robot>` 직전에 직접 추가(카메라는 fixed 조인트라 nq 18 유지, IK/충돌 무영향).
+
+**마운트 위치 조정**: 현재 상부 앞면 추정치 `xyz=0.10 0 0.66, rpy=0 0.30 0`
+(몸통 base 기준, x=앞, z=위, pitch 0.30rad≈17° 하향). 실측/CAD 값으로
+`camera_xyz`/`camera_rpy` (또는 v1.urdf의 `camera_mount_joint`) 만 바꾸면 됨.
+프레임: `camera_link`(본체), `camera_depth_optical_frame`/`camera_color_optical_frame`
+(인식 파이프라인이 쓸 광학 좌표계).
